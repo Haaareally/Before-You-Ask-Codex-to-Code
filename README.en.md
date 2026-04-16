@@ -1,4 +1,4 @@
-# HBefore You Ask Codex to Code
+# Before You Ask Codex to Code
 
 [简体中文](./README.md) | English
 
