@@ -1,4 +1,4 @@
-# 如何真正用好 Codex
+# Before You Ask Codex to Code
 
 简体中文 | [English](./README.en.md)
 

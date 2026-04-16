@@ -1,4 +1,4 @@
-# How to Really Get Good at Codex
+# HBefore You Ask Codex to Code
 
 [简体中文](./README.md) | English
 
