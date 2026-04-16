@@ -22,13 +22,13 @@ If you want to use Codex well, what you really need is **a small set of shared t
 This loop is much closer to how high-quality work actually happens than “just have Codex do everything in one shot”:
 
 ```mermaid
-flowchart LR
-    A["Use a few basic AGENTS.md and prompt techniques"]
-    B["Talk with Codex about technical details, boundaries, and architecture"]
-    C["Once the direction is clear, give feedback and let Codex start coding"]
-    D["During the task, hit problems, discover new constraints, or form new consensus"]
-    E["Feed the stable conclusions and shared rules back into AGENTS.md"]
-    F["Keep discussing the next technical decisions, implementation details, and direction"]
+flowchart TB
+    A["Use a few basic<br/>AGENTS.md and prompt techniques"]
+    B["Talk with Codex about<br/>technical details, boundaries, and architecture"]
+    C["Once the direction is clear<br/>give feedback and let Codex start coding"]
+    D["During the task, hit problems<br/>discover new constraints or new consensus"]
+    E["Feed the stable conclusions<br/>and shared rules back into AGENTS.md"]
+    F["Keep discussing technical choices<br/>implementation details and the next round"]
 
     A --> B --> C --> D --> E --> F
     F --> C
