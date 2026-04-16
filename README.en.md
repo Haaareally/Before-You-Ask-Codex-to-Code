@@ -1,4 +1,4 @@
-# What is all you need using codex 
+# How to Really Get Good at Codex
 
 [简体中文](./README.md) | English
 
@@ -7,93 +7,124 @@
   <sub>Lao Tzu</sub>
 </p>
 
-An open-source guide to using Codex well. The point is not just learning how to open Codex, but how to turn it into a stable, reusable, and verifiable engineering workflow.
+This is an open-source guide to using Codex well. The point is not to hand you a neat little bundle of skills or config templates for one narrow scenario. The point is to show which habits noticeably improve the Codex experience, reduce hallucinations to some extent, and help you build real working chemistry with Codex. The most useful part of this repo is not the files themselves; it is the written guidance below. I mainly use Codex for research-oriented work, and that is the perspective behind this guide.
 
-This guide is written from official OpenAI Codex documentation and a common bilingual README pattern used across GitHub repositories.
+## 1. Using Codex, and Learning How to Work With It
 
-## 1. Basic Setup
+I do not actually want to start with a wall of config files and parameters. I want to start with one basic premise: Codex is a helper. It is not the brain of your project, and it is definitely not the leader. You are.
 
-Keep one rule in mind: put personal defaults in `~/.codex/config.toml`, and put repo-specific behavior in `.codex/config.toml`. OpenAI's own best-practices guide recommends this layered setup instead of stuffing everything into one-off prompts.
+Talking through architecture and technical details with Codex before asking it to write code is usually the more stable first step. If you jump straight to “figure it out and code it,” it will often go wrong, whether that means immediate runtime issues or deeper problems that show up later.
 
-You can start using Codex from four surfaces:
+My first point, and probably the most important one in this whole README, is this: ***start by shaping ideas and architecture with Codex before you ask it to implement***. You should first understand the key architectural and technical points yourself, then say your thoughts out loud and let Codex reason within that frame. That may sound less exciting than some fancy skill pack, but honestly, compared with this habit, a lot of the other tricks are secondary.
 
-- App: best for local development, review, worktrees, and recurring tasks.
-- IDE Extension: best when you want file context and fewer context switches.
-- CLI: best for shell-heavy workflows, scripting, and remote environments.
-- Cloud: best for background runs, parallel work, and GitHub repository tasks.
+If you want to use Codex well, what you really need is **a small set of shared techniques, plus repeated use and repeated feedback**.
 
-According to the official quickstart, the app is available on macOS and Windows, while the CLI supports macOS, Windows, and Linux. You can sign in with either a ChatGPT account or an OpenAI API key.
+This loop is much closer to how high-quality work actually happens than “just have Codex do everything in one shot”:
 
-A practical starter config looks like this:
+```mermaid
+flowchart LR
+    A["Use a few basic AGENTS.md and prompt techniques"]
+    B["Talk with Codex about technical details, boundaries, and architecture"]
+    C["Once the direction is clear, give feedback and let Codex start coding"]
+    D["During the task, hit problems, discover new constraints, or form new consensus"]
+    E["Feed the stable conclusions and shared rules back into AGENTS.md"]
+    F["Keep discussing the next technical decisions, implementation details, and direction"]
+
+    A --> B --> C --> D --> E --> F
+    F --> C
+```
+
+Three parts of this loop matter the most:
+
+- `prompt` is where you explain the current task clearly.
+- `AGENTS.md` is where repeated consensus gets written down.
+- feedback is not just patching mistakes; it is how you gradually build a working collaboration model with Codex.
+
+So the takeaway is not that Vibe Coding is some deep mystical art. It is not. But at the current stage, you also cannot expect it to go from “idea” to “code” to “fully working final result” without your involvement. ***It is more like leveling up in a game: start with beginner gear, fight small battles, build skill over time, and eventually Codex becomes part of your toolkit for harder work.***
+
+## 2. Basic Setup
+
+Keep one rule in mind: put long-term personal defaults in `~/.codex/config.toml`, and repo-level behavior in `.codex/config.toml`. In plain language: the first one is for your default Codex behavior, and the second one is for permissions or behavior you want in a specific project. The official best-practices docs also recommend this layered approach instead of squeezing everything into one-off prompts.
+
+In practice, people usually use Codex in a few ways:
+
+- Desktop Codex: great for local development, and its biggest advantage is that it is feature-complete. Some Plugins can be browsed and installed directly, which is very convenient. If you are just getting started, though, the different Codex surfaces are not as different as they may look. Personally, I think one of the nicest uses is setting up an Automation to collect technical updates every day.
+- IDE Extension: good when you want to ask questions while reading code. Research work often involves SSH access, and I personally think the Extension version of Codex is already enough for many cases. *If it is not enough, you can start a few Codex CLI conversations on the server side to handle the setup work that feels awkward in the Extension, then later continue from the Extension once those sessions show up there.*
+- CLI: good for shell-heavy workflows, scripting, and remote environments. I do not use it the most, but **feature-wise it is not dramatically behind Desktop Codex**.
+
+A conservative but practical starter config looks like this:
 
 ```toml
-# ~/.codex/config.toml
 model = "gpt-5.4"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
 [sandbox_workspace_write]
 network_access = false
+writable_roots = ["YOUR_PROJECT_PATH"]
 ```
 
-Why this is a good baseline:
+The rough meaning of this setup is:
 
-- `model = "gpt-5.4"`: the official sample config uses it as the recommended example for most users.
-- `approval_policy = "on-request"`: approval stays in the loop when needed.
-- `sandbox_mode = "workspace-write"`: Codex can edit inside the active workspace, but not freely outside it.
-- `network_access = false`: no outbound network by default.
+- `model = "gpt-5.4"`: this is the model shown in the official sample config for most users. I would recommend starting here too. The quality is strong enough, and token burn usually stays reasonable.
+- `approval_policy = "on-request"`: Codex asks you when approval is needed. If you are feeling brave and want to run a lot of windows in parallel, you can switch to `"never"`.
+- `sandbox_mode = "workspace-write"`: Codex can edit inside the current workspace without wandering everywhere else.
+- `network_access = false`: network access is off by default and only opened when really needed. It is not exactly the same thing as what most people casually mean by “fully offline”; in practice, the normal search-related capabilities are often still enough.
+- `writable_roots = ["YOUR_PROJECT_PATH"]`: you can think of this as specifying extra project paths that Codex is allowed to write to.
 
-If you are new to coding agents, OpenAI recommends starting with tighter defaults and only loosening permissions for trusted repos or clear workflows. Another underrated habit from the quickstart docs is using Git checkpoints before and after each task so Codex output stays easy to compare and revert.
+## 3. AGENTS.md and Skills
 
-A good setup sequence is:
+### `AGENTS.md` is for long-term repo rules
 
-1. Configure your global `config.toml`.
-2. Add `.codex/config.toml` only when a repo needs overrides.
-3. Create a Git checkpoint.
-4. Ask Codex to explain the project before asking it to modify the project.
+This file is basically where you put the rules Codex is expected to follow. **But do not think you need to find some polished, battle-tested AGENTS.md written by someone else before you can even begin.** You can absolutely start with a first draft based on the kinds of content listed below. Later, when the model starts getting slippery and prompts are no longer enough, that is when you refine AGENTS.md based on your real problems.
 
-## 2. AGENTS.md and Skills
+`AGENTS.md` is usually the right place for:
 
-People often mix these up, but they solve different problems.
-
-### `AGENTS.md` is for durable project rules
-
-The official docs state that Codex reads `AGENTS.md` before doing work, then builds an instruction chain from global guidance, repo guidance, and deeper directory-specific guidance.
-
-In practice:
-
-- `~/.codex/AGENTS.md`: your personal defaults
-- repo root `AGENTS.md`: project-wide expectations
-- nested `AGENTS.override.md` or `AGENTS.md`: more specific local rules
-
-That makes `AGENTS.md` the right place for:
-
-- project goals and background
+- project background and goals
 - required commands such as `test`, `lint`, or `build`
-- style and naming conventions
-- risk boundaries such as "do not change schema" or "ask before touching CI"
-- a clear definition of done
+- style rules, directory conventions, and naming rules
+- risk boundaries such as “do not change schema” or “do not touch production config”
+- the definition of done, such as “must add tests” or “must update docs”
 
-A useful repo-level example:
+Codex, like most models, tends to hallucinate more when a task becomes rare, weird, or simply too long. On top of that, as context gets compressed, rules slowly fall out of memory.
+
+Based on my own experience, these are the kinds of additions that are especially worth putting in, because they can help **reduce hallucinations and slow down context bloat during more complex tasks**:
 
 ```md
 # AGENTS.md
 
-## Repository Rules
+## Communication style
+- Be objective, rigorous, and critical.
+- Do not flatter, overpraise, or agree too quickly.
+- Maintain a sober, evidence-seeking tone when discussing ideas; do not present speculative claims as established facts.
 
-- Prefer minimal, high-confidence changes.
-- Run `pnpm test` and `pnpm lint` before finishing.
-- Update docs when public behavior changes.
-- Ask before adding dependencies or changing CI.
+## Workflow
+- Do not rely only on internal model knowledge for research discussions when external evidence is important.
+
+## Coding workflow
+- Before writing substantial code, first propose a minimal implementation plan.
+- Prefer the smallest runnable slice first.
+- Keep changes localized unless a broader refactor is explicitly requested.
+
+## Tool usage
+- Use external tools such as GitHub or paper/document access when external evidence is needed.
+- When discussing ideas, related work, or external implementations, proactively search for relevant evidence when it is likely to improve accuracy or sharpen criticism.
+- Use subagents only for clearly separable tasks.
+- Avoid spawning subagents for casual brainstorming or small edits.
+- For complex tasks, it is acceptable to spawn a small number of subagents when doing so materially improves parallel exploration, implementation, or verification.
 ```
 
-The official docs also support fallback filenames through `project_doc_fallback_filenames`, so existing files such as `TEAM_GUIDE.md` or `.agents.md` can join the discovery chain.
+Those points often make Codex less eager to flatter and more willing to think critically. They also help with harder or less common tasks, where hallucinations usually become more obvious and context gets consumed faster.
 
-### `skills` are reusable workflows
+The intuition is simple. Humans also get stuck in bad loops if they do not use outside references or previous work. That is one close analogy for model hallucination. And when nobody else is helping, the amount you need to remember yourself keeps growing, which is basically what long context feels like too.
 
-OpenAI defines skills as reusable workflows. A skill is not just another prompt. It packages a repeatable task into something Codex can trigger, load, and reuse consistently.
+### `Skills` are reusable workflows
 
-A typical skill directory looks like this:
+Here is my very personal opinion: **most of your tasks do not need skills, and many open-source skills will probably create more trouble than value for your actual work.** They are fun to look at. They are much less fun when you try to rely on them for real work. ***If you do not have a highly vertical, highly repeatable workflow, you can safely skip this very fashionable topic for now.***
+
+That said, the official definition is still useful: skills are reusable workflows. They are not just “one more prompt.” They are a packaged way to turn a repeated task into something triggerable, reusable, and shareable.
+
+A skill directory usually looks like this:
 
 ```text
 .agents/skills/release-notes/
@@ -104,68 +135,35 @@ A typical skill directory looks like this:
     └── collect_changes.sh
 ```
 
-`SKILL.md` is required, and it should at least include `name` and `description`:
+If you are still reading this part with great enthusiasm, my practical advice is: stop here for now. Come back and study skills when you actually have a real need for them.
 
-```md
----
-name: release-notes
-description: Draft release notes when the user asks for changelog or version summary.
----
-
-Produce a concise release note with notable changes, risks, and follow-ups.
-```
-
-One important detail from the official docs: skills use progressive disclosure. Codex starts with a skill's metadata and only loads the full `SKILL.md`, references, and scripts when it decides the skill is relevant. That is why the `description` has to be specific and scoped.
-
-The simple rule of thumb is:
-
-| Situation | Put it in |
-| --- | --- |
-| durable repo-wide rules | `AGENTS.md` |
-| deeper directory-specific rules | nested `AGENTS.override.md` |
-| repeatable workflows | `skills` |
-| one-off task-specific instructions | the current prompt |
-
-If you want to get truly good at Codex, one high-return move is this: anything you have explained three times belongs in `AGENTS.md`; anything you have done three times belongs in a `skill`.
-
-## 3. Extra Capabilities
-
-The real difference between casual and serious Codex usage often comes from the supporting capabilities, not just the model.
+## 4. Extra Capabilities
 
 ### MCP
 
-MCP is the right layer when you want Codex to access external docs, internal tools, knowledge bases, or custom services. The official docs describe two main ways to manage it:
+MCP is for connecting external docs, internal tools, knowledge bases, and system interfaces to Codex. The official docs present the setup very simply:
 
-- use `codex mcp`
+- manage it with `codex mcp`
 - or edit `config.toml` directly
-- scope it globally or per trusted project
+- set it globally or only for trusted projects
 
-If you frequently need Codex to read documentation, inspect internal systems, or call custom tools, MCP is usually the first capability worth adding.
+Here is a very plain example: what is the difference between GitHub MCP and using my basic AGENTS.md approach, then asking Codex to search GitHub? One very intuitive difference is that GitHub MCP can let the agent access some of your private repos, while ordinary web search only reaches public ones. Whether that is worth the trouble for you is something you can judge for yourself.
 
 ### Plugins
 
-OpenAI defines plugins as installable bundles of skills, app integrations, and MCP servers. The practical way to think about them is: package the workflow, not just the prompt.
+If you have polished a task until it feels good to use, and then package it so other people can use the same workflow comfortably too, that is where Plugins become genuinely useful. In essence, this is distribution and installation for a workflow.
 
-Plugins make sense when:
+Good cases for plugins:
 
-- multiple teammates need the same set of skills
-- you want to bundle GitHub, Slack, Drive, or other external connections
+- a team needs the same set of skills
+- you want to package external connections such as GitHub, Slack, or Drive
 - you already have a stable workflow and want others to install it quickly
 
 ### Subagents
 
-This is one of the most valuable features for complex work. The official docs explicitly say two things:
+As mentioned above, subagents can help relieve context pressure to some extent. They can also make certain complex tasks run faster. **In plain language, the main Codex agent you talk to has now become a team lead with a few helpers.** That usually means more speed, but also more token cost. That tradeoff is not hard to understand.
 
-- subagents are useful for highly parallel work such as codebase exploration or a multi-step feature plan
-- Codex only spawns them when you explicitly ask, and they cost more tokens than a single-agent run
-
-So the right pattern is not "always use subagents", but "use 2-3 subagents only when the task is truly parallel", for example:
-
-- one agent maps architecture
-- one agent finds tests and risks
-- one agent implements or drafts the plan
-
-You can prompt it like this:
+As for how to get Codex to use subagents, you can put a small amount of guidance in AGENTS.md, or you can just say it directly in the prompt: “this task is a bit complex, use 2-3 subagents.” If you want to be more explicit, something like this works:
 
 ```text
 First understand this repository, then use 2-3 subagents in parallel to:
@@ -175,96 +173,27 @@ First understand this repository, then use 2-3 subagents in parallel to:
 Then have the main agent consolidate the result and execute.
 ```
 
+Is there a big difference between explicitly assigning subagent work yourself and letting Codex split it up on its own? Sometimes yes, sometimes no. Personally, I usually let Codex decide. If I am the boss, I do not want to micromanage every individual contributor; I want one team lead reporting back to me.
+
 ### Automations
 
-The Codex app supports recurring background tasks, and the official docs explicitly note that automations can be combined with skills. Good uses include:
+The official docs support recurring tasks inside the *Codex App*, and these can also be combined with skills. Good examples include:
 
-- daily failure or error triage
-- scheduled summaries of recent code changes
-- recurring checks for docs, dependencies, alerts, or review queues
+- checking error logs or failed CI every day
+- summarizing recent code changes on a schedule
+- checking dependencies, docs, alerts, or review queues on a recurring basis
 
-Once a task becomes stable enough that you no longer need to re-explain it every time, it should probably stop living as a manual prompt and become an automation.
+Once a task becomes stable enough that you no longer need to explain it every single time, it probably should stop living as a manual prompt and become an automation instead.
 
-### Worktrees, built-in Git, and the integrated terminal
+*And if none of that sounds useful, there is still a fun use case: have Codex act as your morning news digest. If there are topics you do not care about, just add that to the instruction.*
 
-These features are easy to underestimate, but they decide whether Codex fits a real development workflow:
+## 5. Summary
 
-- `Worktree`: isolate changes and avoid polluting your current branch.
-- built-in Git diff / commit / PR support: keep review and iteration close together.
-- integrated terminal: let Codex read command output and continue working from test or build results.
+By this point, I think the overall picture is clearer: Codex-style Vibe Coding is not some secret technique that requires a giant bag of tricks. Codex is better understood as a bridge between human language, human judgment, and code execution. Your ideas and your experience still come first. So instead of rushing to copy everyone else’s shiny tools, it is often better to sharpen your own gear first, use Codex often, give it feedback often, and build the workflow gradually. That is much closer to what good Vibe Coding actually looks like.
 
-If you want Codex in daily engineering work, these are not optional details. They are part of the operating model.
+## 6. Acknowledgments
 
-## 4. How to Actually Get Good at Codex
-
-Getting good at Codex is not about memorizing clever prompts. It is about becoming a workflow designer instead of staying only a prompt writer.
-
-### Learn to define task boundaries
-
-A weak prompt:
-
-```text
-Fix this.
-```
-
-A much better prompt:
-
-```text
-Goal: fix the intermittent no-response issue after login form submission
-Constraints: do not change the API contract, do not add dependencies
-Acceptance: add one regression test, run relevant tests, summarize remaining risk
-Process: read the related files first, give me a plan, then implement
-```
-
-Codex becomes much more stable when the goal, constraints, and acceptance criteria are explicit.
-
-### Make it understand before you make it modify
-
-For unfamiliar repos, the first turn should usually not be "write code now". A better sequence is:
-
-1. ask it to explain the structure, key modules, and call flow
-2. ask it to identify the change surface, risks, and test surface
-3. then ask for the smallest viable implementation
-
-That one habit removes a lot of rework.
-
-### Always include verification in the task
-
-The official best-practices guide is explicit here: do not stop at asking Codex to make a change. Ask it to add tests when needed, run relevant checks, confirm the result, and review the work before you accept it.
-
-A reliable finishing template is:
-
-```text
-Before you finish:
-1. run the relevant tests or checks
-2. tell me whether they all passed
-3. if validation is incomplete, list the remaining risks clearly
-4. then give me the final conclusion
-```
-
-### Productize what works
-
-This is the real line between "using Codex" and "using Codex well":
-
-- temporary instruction -> keep it in the prompt
-- durable rule -> move it into `AGENTS.md`
-- repeatable workflow -> turn it into a `skill`
-- recurring task -> turn it into an automation
-- parallel complex work -> explicitly ask for `2-3` subagents
-
-Once you start organizing Codex this way, it stops being just a chat window and becomes an engineering system that improves over time.
-
-### Practice on real tasks, not only demos
-
-The fastest way to improve is not collecting prompt tricks. It is repeatedly using Codex on your own real work:
-
-- explain an unfamiliar module
-- fix a low-risk bug
-- add a missing test
-- review a diff or PR
-- convert a repeated task into a skill
-
-After a few cycles, the pattern becomes obvious: the ceiling is not just the model. The ceiling is how well you set up the environment, durable rules, tools, and verification loop around it.
+Thanks to [@GuoLuPM](https://github.com/GuoLuPM). He also open-sourced an interesting [skills](https://github.com/GuoLuPM/skills) project that activates the relevant skills when the trigger conditions are met during development, and it is well worth a look.
 
 ## References
 
